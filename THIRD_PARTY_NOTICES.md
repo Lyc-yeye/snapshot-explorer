@@ -22,3 +22,6 @@ The application uses the following open-source software. Copies of installed dis
 - Jinja2 3.1.6: Changes, https://jinja.palletsprojects.com/changes/; Chat, https://discord.gg/pallets; Documentation, https://jinja.palletsprojects.com/; Donate, https://palletsprojects.com/donate; Source, https://github.com/pallets/jinja/
 - MarkupSafe 3.0.2: Donate, https://palletsprojects.com/donate; Documentation, https://markupsafe.palletsprojects.com/; Changes, https://markupsafe.palletsprojects.com/changes/; Source, https://github.com/pallets/markupsafe/; Chat, https://discord.gg/pallets
 - defusedxml 0.7.1: https://github.com/tiran/defusedxml
+- openpyxl 3.1.5: Documentation, https://openpyxl.readthedocs.io/en/stable/; Source, https://foss.heptapod.net/openpyxl/openpyxl; Tracker, https://foss.heptapod.net/openpyxl/openpyxl/-/issues
+- et_xmlfile 2.0.0: Documentation, https://openpyxl.pages.heptapod.net/et_xmlfile/; Source, https://foss.heptapod.net/openpyxl/et_xmlfile; Tracker, https://foss.heptapod.net/openpyxl/et_xmfile/-/issues
+- psutil 7.1.0: https://github.com/giampaolo/psutil

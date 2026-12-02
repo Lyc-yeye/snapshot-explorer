@@ -1,0 +1,5 @@
+logM,logSFR,yerr_low,yerr_high,study,label
+9.0,-0.8,0.15,0.20,Synthetic demo,Point A
+9.5,-0.4,0.12,0.18,Synthetic demo,Point B
+10.0,0.0,0.10,0.15,Synthetic demo,Point C
+10.5,0.4,0.15,0.20,Synthetic demo,Point D

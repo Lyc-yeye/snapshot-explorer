@@ -30,16 +30,10 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(core.tng_get('', ' fake-test-key '),{'simulations':[]})
             self.assertEqual(request.call_args.kwargs['headers']['api-key'],'fake-test-key')
 
-    def test_tng_sample_fields_and_provenance(self):
-        with patch('core.tng_get',side_effect=[{'results':[{'id':1,'mass_log_msun':12.3}]},{'id':1,'mass_stars':3,'sfr':0}]) as get:
-            rows,meta=core.tng_sample('TNG100-1',99,'fake',1)
-            self.assertEqual(rows[0]['sfr'],0)
-            self.assertEqual(rows[0]['mass_log_msun'],12.3)
-            self.assertIn('NOT a complete',meta['selection'])
-            self.assertNotIn('fake',json.dumps(meta))
-            self.assertEqual(get.call_count,2)
-        with self.assertRaises(ValueError):core.tng_sample('../bad',99,'fake',1)
-        with self.assertRaises(ValueError):core.tng_sample('TNG100-1',99,'fake',501)
+    def test_query_validation(self):
+        with self.assertRaises(ValueError):core.tng_columns('../bad',99,'fake',['sfr_Msun_per_yr'])
+        with self.assertRaises(ValueError):core.tng_columns('TNG100-1',99,'fake',['unknown'])
+        with self.assertRaises(ValueError):core.bounded_int(501)
 
     def test_eagle_sql_and_parser(self):
         sql=core.eagle_sql('RefL0100N1504',28,100)

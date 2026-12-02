@@ -30,6 +30,26 @@ def run(app):
         assert load_table(path)['galaxy_data/sfr'].tolist()==[0.,1.,2.]
         import requests.certs
         assert Path(requests.certs.where()).is_file()
+        from openpyxl import load_workbook
+        assert callable(load_workbook)
+        # The figure is synthetic validation data, never presented as a result.
+        app.set_columns({'mass':10.**np.repeat([8.1,8.4,8.7],10),'sfr':10.**np.linspace(-1,1,30)},
+                        {'source':'local catalog','file':'Synthetic validation only'})
+        app.volume.insert(0,'1000');app.complete.set(True)
+        app.overlays=[{'data':{'x':np.array([8.1,8.4]),'y':np.array([-.6,0.]),'err':np.array([.1,.2]),'study':np.array(['A','B'])},
+                       'label':'Synthetic observations','mapping':{'x':'x','y':'y','yerr_lo':'err','yerr_hi':'err','group':'study'},'source':{'file':'synthetic'},'color':'C1','marker':'o'}]
+        with patch('app.messagebox.showerror',side_effect=lambda *a:errors.append(a)):
+            for kind in ['SFMS','SFRF','Mass function']:
+                app.kind.set(kind)
+                if kind!='SFMS':app.overlays=[]
+                app.draw();app.update()
+                assert app.science_result is not None
+                app.figure.savefig(Path(tmp)/(kind.replace(' ','_')+'.png'))
+            app.kind.set('SFMS');app.draw()
+            csv_path=Path(tmp)/'statistics.csv'
+            with patch('app.filedialog.asksaveasfilename',return_value=str(csv_path)):app.export_science()
+            assert csv_path.exists() and csv_path.with_suffix('.source.json').exists()
+        assert not errors,errors
     print('GUI smoke passed: snapshot selection, all plots, log masks, PNG export.')
 
 

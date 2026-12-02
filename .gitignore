@@ -16,3 +16,5 @@ dist/
 *.source.json
 *.json.tmp
 *.self-test.txt
+*accounts*
+*账号*
