@@ -1,4 +1,4 @@
-"""Snapshot Explorer: a local, native Windows scientific-data utility."""
+"""Snapshot Explorer: a local, cross-platform scientific-data utility."""
 import csv
 import json
 import queue
@@ -7,7 +7,7 @@ import threading
 import time
 import io
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog,font as tkfont
 from pathlib import Path
 import webbrowser
 
@@ -19,21 +19,24 @@ from core import (EAGLE_RUNS,TNG_FIELDS,tng_get,tng_columns,tng_server_plot,eagl
                   eagle_schema,load_table,excel_sheets,plot_arrays,nearest,Cancelled)
 from science import sfms,density_function
 from observations import draw_overlay
-from matplotlib import rcParams
-rcParams.update({'svg.fonttype':'none','pdf.fonttype':42,'axes.spines.top':False,
-                 'axes.spines.right':False,'font.sans-serif':['Microsoft YaHei','Arial','DejaVu Sans']})
+import i18n
+from i18n import translate,DisplayVar,messagebox
+from platform_support import configure_fonts
 
 BASE = Path(getattr(sys, '_MEIPASS', Path(__file__).parent))
+FONT_CHOICES=configure_fonts(BASE)
 
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title('Snapshot Explorer v0.2.0 · 宇宙学模拟查询与绘图')
+        self.title(translate('Snapshot Explorer v0.3.0 · 宇宙学模拟查询与绘图'))
         screen_w,screen_h=self.winfo_screenwidth(),self.winfo_screenheight()
         self.geometry(f'{min(1280,screen_w-60)}x{min(920,screen_h-80)}')
         self.minsize(min(1120,screen_w-60),min(720,screen_h-80))
-        self.option_add('*Font', ('Microsoft YaHei UI', 10))
+        families=set(tkfont.families(self))
+        self.ui_font=next((f for f in FONT_CHOICES if f in families),tkfont.nametofont('TkDefaultFont').actual('family'))
+        self.option_add('*Font', (self.ui_font, 10))
         style = ttk.Style(self)
         style.theme_use('clam')
         style.configure('TButton', padding=(10, 6))
@@ -46,8 +49,13 @@ class App(tk.Tk):
         self.overlays=[]
         self.science_result=None
         self.server_image=None
-        self.status = tk.StringVar(value='离线模式：浏览公开快照表，或载入本地 catalog 绘图。')
-        ttk.Label(self, text='Snapshot Explorer', font=('Segoe UI', 22, 'bold')).pack(anchor='w', padx=20, pady=(15, 0))
+        self.status = DisplayVar(value='离线模式：浏览公开快照表，或载入本地 catalog 绘图。')
+        heading=ttk.Frame(self);heading.pack(fill='x',padx=20,pady=(15,0))
+        self.language_pick=self.combo(heading,['中文','English'],10)
+        self.language_pick.set('English' if i18n.LANGUAGE=='en' else '中文')
+        self.language_pick.pack(side='right')
+        self.language_pick.bind('<<ComboboxSelected>>',lambda e:self.set_language('en' if self.language_pick.get()=='English' else 'zh'))
+        ttk.Label(heading, text='Snapshot Explorer', font=(self.ui_font, 22, 'bold')).pack(side='left')
         ttk.Label(self, text='TNG / Illustris  ·  EAGLE  ·  SIMBA     |     官方数据直连 · 本地分析').pack(anchor='w', padx=22, pady=(0, 10))
         tabs = ttk.Notebook(self)
         tabs.pack(fill='both', expand=True, padx=18)
@@ -67,7 +75,31 @@ class App(tk.Tk):
         self.progressbar.pack(side='right')
         ttk.Button(footer,text='取消任务',command=self.cancel_task).pack(side='right',padx=8)
         ttk.Label(footer, textvariable=self.status, wraplength=800).pack(side='left',fill='x',expand=True)
+        self.set_language(i18n.LANGUAGE)
         self.after(100, self.poll)
+
+    def translate_widgets(self,parent):
+        if isinstance(parent,(ttk.Label,ttk.LabelFrame,ttk.Button,ttk.Checkbutton)):
+            variable_label=isinstance(parent,ttk.Label) and parent.cget('textvariable')
+            if not variable_label:
+                if not hasattr(parent,'_original_text'):parent._original_text=str(parent.cget('text'))
+                parent.configure(text=translate(parent._original_text))
+        if isinstance(parent,ttk.Notebook):
+            if not hasattr(parent,'_original_tabs'):parent._original_tabs={t:parent.tab(t,'text') for t in parent.tabs()}
+            for tab,text in parent._original_tabs.items():parent.tab(tab,text=translate(text))
+        if isinstance(parent,tk.Toplevel):
+            if not hasattr(parent,'_original_title'):parent._original_title=parent.title()
+            parent.title(translate(parent._original_title))
+        for child in parent.winfo_children():self.translate_widgets(child)
+
+    def set_language(self,language):
+        i18n.set_language(language)
+        self.language_pick.set('English' if language=='en' else '中文')
+        self.title(translate('Snapshot Explorer v0.3.0 · 宇宙学模拟查询与绘图'))
+        self.translate_widgets(self)
+        filename='QUICK_START_EN.md' if language=='en' else 'USAGE_AND_DATA.md'
+        self.about_text.configure(state='normal');self.about_text.delete('1.0','end')
+        self.about_text.insert('1.0',(BASE/filename).read_text(encoding='utf8'));self.about_text.configure(state='disabled')
 
     def combo(self, parent, values, width=25):
         result = ttk.Combobox(parent, values=values, state='readonly', width=width)
@@ -86,7 +118,7 @@ class App(tk.Tk):
         self.target_z.insert(0,'0')
         self.target_z.pack(side='left', padx=8)
         ttk.Button(bar, text='寻找最近快照', command=self.find_nearest).pack(side='left')
-        self.run_info = tk.StringVar()
+        self.run_info = DisplayVar()
         ttk.Label(self.browser, textvariable=self.run_info, wraplength=1080).pack(fill='x', pady=12)
         container = ttk.Frame(self.browser)
         container.pack(fill='both', expand=True)
@@ -326,6 +358,7 @@ class App(tk.Tk):
             dialog.destroy()
             self.start(lambda:tng_server_plot(*args,cancel=self.cancel_event,progress=self.report),self.accept_server_plot)
         ttk.Button(dialog,text='官网直接绘图',command=submit).pack(pady=12)
+        self.translate_widgets(dialog)
 
     def accept_server_plot(self,result):
         from matplotlib.image import imread
@@ -402,6 +435,7 @@ class App(tk.Tk):
             def selected():
                 name=combo.get();dialog.destroy();callback(name)
             ttk.Button(dialog,text='载入',command=selected).pack(pady=12)
+            self.translate_widgets(dialog)
         self.start(lambda:excel_sheets(path),done)
 
     def open_observation(self):
@@ -442,6 +476,7 @@ class App(tk.Tk):
             dialog.destroy()
             if self.columns:self.draw()
         ttk.Button(dialog,text='加入当前图',command=submit).grid(row=13,column=0,columnspan=4,pady=14)
+        self.translate_widgets(dialog)
 
     def remove_observation(self):
         index=self.overlay_pick.current()
@@ -579,20 +614,27 @@ class App(tk.Tk):
     def build_about(self):
         content=(BASE/'USAGE_AND_DATA.md').read_text(encoding='utf8')
         from tkinter.scrolledtext import ScrolledText
-        text=ScrolledText(self.about,wrap='word',font=('Microsoft YaHei UI',11),padx=12,pady=12)
+        text=ScrolledText(self.about,wrap='word',font=(self.ui_font,11),padx=12,pady=12)
         text.pack(fill='both',expand=True);text.insert('1.0',content);text.configure(state='disabled')
+        self.about_text=text
 
 
 if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--lang',choices=['zh','en'],default='zh')
+    parser.add_argument('--self-test',type=Path)
+    args=parser.parse_args()
+    i18n.set_language(args.lang)
     app=App()
-    if len(sys.argv)==3 and sys.argv[1]=='--self-test':
+    if args.self_test:
         try:
             from smoke_gui import run
             run(app)
-            Path(sys.argv[2]).write_text('PASS: Tk, metadata, all plots, PNG, HDF5, HTTPS CA bundle',encoding='utf8')
+            args.self_test.write_text('PASS: Tk, bilingual UI, all plots, PNG, HDF5, Excel, HTTPS CA bundle',encoding='utf8')
         except Exception:
             import traceback
-            Path(sys.argv[2]).write_text(traceback.format_exc(),encoding='utf8')
+            args.self_test.write_text(traceback.format_exc(),encoding='utf8')
             raise
         finally:app.destroy()
     else:app.mainloop()

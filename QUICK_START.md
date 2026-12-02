@@ -1,6 +1,6 @@
-# Snapshot Explorer v0.2.0
+# Snapshot Explorer v0.3.0
 
-下载 Release 中的 Windows EXE，双击运行。无需安装 Python。原始工具由 Lyc-yeye 手工编写，后续扩展由作者与 OpenAI Codex 协作开发。
+下载 Release 中对应 Windows、macOS Apple Silicon、macOS Intel 或 Linux x86-64 的包，解压运行，无需安装 Python。macOS 包未经过 Apple 公证；Linux 需要图形桌面和 glibc 2.35+。右上角可切换中文 / English，也可用 `--lang en` 启动英文界面。[完整英文说明](QUICK_START_EN.md)。原始工具由 Lyc-yeye 手工编写，后续扩展由作者与 OpenAI Codex 协作开发。
 
 ## 官网数据查询
 

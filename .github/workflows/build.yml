@@ -1,26 +1,55 @@
-name: Test and build Windows app
+name: Test and build native apps
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  windows:
-    runs-on: windows-latest
+  native:
+    name: ${{ matrix.package }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            package: Windows-x86_64
+          - os: ubuntu-22.04
+            package: Linux-x86_64
+          - os: macos-15
+            package: macOS-arm64
+          - os: macos-15-intel
+            package: macOS-x86_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        if: runner.os != 'macOS'
         with:
-          python-version: '3.11'
+          python-version: '3.13'
+      - name: Install official macOS Python with Tcl/Tk
+        if: runner.os == 'macOS'
+        run: |
+          curl --fail --location https://www.python.org/ftp/python/3.13.17/python-3.13.17-macos11.pkg --output "$RUNNER_TEMP/python.pkg"
+          sudo installer -pkg "$RUNNER_TEMP/python.pkg" -target /
+          /Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13 -m venv .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Install Linux GUI test dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libx11-6 libxft2 libfontconfig1
       - run: python -m pip install -r requirements.txt pyinstaller
       - run: python -m unittest discover -s tests -v
-      - run: python smoke_gui.py
-      - run: python -m PyInstaller --clean --noconfirm --onefile --windowed --name SnapshotExplorer --add-data "catalog.json;." --add-data "USAGE_AND_DATA.md;." --add-data "QUICK_START.md;." --add-data "examples;examples" --add-data "THIRD_PARTY_NOTICES.md;." --add-data "THIRD_PARTY_LICENSES;THIRD_PARTY_LICENSES" --exclude-module lxml --collect-all matplotlib app.py
-      - shell: pwsh
+      - name: Source GUI and native packaged GUI checks
+        if: runner.os != 'Linux'
         run: |
-          $result = Join-Path $PWD 'exe.self-test.txt'
-          $process = Start-Process -FilePath '.\dist\SnapshotExplorer.exe' -ArgumentList @('--self-test', $result) -WindowStyle Hidden -PassThru -Wait
-          if ($process.ExitCode -ne 0 -or !(Test-Path $result)) { throw 'EXE self-test failed' }
-          if ((Get-Content $result -Raw) -notmatch '^PASS:') { throw (Get-Content $result -Raw) }
+          python smoke_gui.py
+          python build_app.py
+      - name: Linux source and packaged GUI checks under Xvfb
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a python smoke_gui.py
+          xvfb-run -a python build_app.py
       - uses: actions/upload-artifact@v4
         with:
-          name: SnapshotExplorer-Windows
-          path: dist/SnapshotExplorer.exe
+          name: SnapshotExplorer-${{ matrix.package }}
+          path: bundle/*

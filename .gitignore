@@ -3,6 +3,7 @@
 __pycache__/
 build/
 dist/
+bundle/
 *.spec
 *.hdf5
 *.h5

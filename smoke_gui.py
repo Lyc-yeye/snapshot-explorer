@@ -7,6 +7,12 @@ from app import App
 
 def run(app):
     app.update()
+    app.set_language('en');app.update()
+    assert app.tabs.tab(app.browser,'text')=='Snapshots & catalogs'
+    assert 'Official' in app.run_info.get() and not any('\u4e00'<=c<='\u9fff' for c in app.run_info.get())
+    assert 'English guide' in app.about_text.get('1.0','end')
+    app.set_language('zh');app.update()
+    assert app.tabs.tab(app.browser,'text')=='快照与目录'
     assert len(app.tree.get_children())==100
     app.target_z.delete(0,'end');app.target_z.insert(0,'0');app.find_nearest()
     assert app.tree.selection()==('99',)
