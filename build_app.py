@@ -30,7 +30,9 @@ def licenses(destination):
               'kiwisolver','packaging','python-dateutil','six','urllib3','idna','charset-normalizer',
               'certifi','pyinstaller','defusedxml','openpyxl','et_xmlfile']
     for package in packages:
-        dist=metadata.distribution(package);notes.append(f'{package} {dist.version}')
+        try:dist=metadata.distribution(package)
+        except metadata.PackageNotFoundError:continue
+        notes.append(f'{package} {dist.version}')
         for entry in dist.files or []:
             if re.match(r'(?i)^(licen[sc]e|copying|notice)',Path(str(entry)).name):
                 path=Path(dist.locate_file(entry))
