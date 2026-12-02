@@ -11,6 +11,7 @@ def run(app):
     assert app.tabs.tab(app.browser,'text')=='Snapshots & catalogs'
     assert 'Official' in app.run_info.get() and not any('\u4e00'<=c<='\u9fff' for c in app.run_info.get())
     assert 'English guide' in app.about_text.get('1.0','end')
+    assert 'Load a local file' in app.plot_info.get()
     app.set_language('zh');app.update()
     assert app.tabs.tab(app.browser,'text')=='快照与目录'
     assert len(app.tree.get_children())==100
@@ -32,6 +33,10 @@ def run(app):
         credentials.write_text('API key: \n\n[EAGLE]\n用户名: fake-user\n密码: fake-test-password\n',encoding='utf8')
         with patch('app.filedialog.askopenfilename',return_value=str(credentials)):app.load_credentials()
         assert app.key.get()=='' and app.eagleuser.get()=='fake-user'
+        app.clear_credentials()
+        credentials.write_text('Username: fake-english-user\nPassword: fake-test-password\n',encoding='utf8')
+        with patch('app.filedialog.askopenfilename',return_value=str(credentials)):app.load_credentials()
+        assert app.eagleuser.get()=='fake-english-user'
         app.clear_credentials()
         path=Path(tmp)/'plot.png';app.figure.savefig(path);assert path.stat().st_size>1000
         import h5py

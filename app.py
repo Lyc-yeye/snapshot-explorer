@@ -97,6 +97,8 @@ class App(tk.Tk):
         self.language_pick.set('English' if language=='en' else '中文')
         self.title(translate('Snapshot Explorer v0.3.0 · 宇宙学模拟查询与绘图'))
         self.translate_widgets(self)
+        if not self.columns and self.server_image is None:
+            self.plot_info.set(translate('选择本地文件，或使用自己的账号读取在线样本。HDF5 显示完整字段路径；数值使用原生单位。'))
         filename='QUICK_START_EN.md' if language=='en' else 'USAGE_AND_DATA.md'
         self.about_text.configure(state='normal');self.about_text.delete('1.0','end')
         self.about_text.insert('1.0',(BASE/filename).read_text(encoding='utf8'));self.about_text.configure(state='disabled')
@@ -244,7 +246,7 @@ class App(tk.Tk):
                 def value(pattern):
                     match=re.search(pattern,raw,re.M|re.I)
                     return match[1].strip() if match else ''
-                key=value(r'^API key:[ \t]*(.*)$');user=value(r'^用户名:[ \t]*(.*)$');password=value(r'^密码:[ \t]*(.*)$')
+                key=value(r'^API key:[ \t]*(.*)$');user=value(r'^(?:用户名|Username):[ \t]*(.*)$');password=value(r'^(?:密码|Password):[ \t]*(.*)$')
             for entry,value in [(self.key,key),(self.eagleuser,user),(self.eaglepass,password)]:
                 if isinstance(value,str) and value and not value.startswith('未'):
                     entry.delete(0,'end');entry.insert(0,value)
