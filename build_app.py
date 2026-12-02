@@ -60,7 +60,9 @@ def main():
     public_file(FONT_ROOT+'OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf',fonts/'NotoSansCJKsc-Regular.otf')
     licenses(resources/'licenses')
     from PyInstaller.__main__ import run
-    args=['--clean','--noconfirm','--name','SnapshotExplorer','--onedir' if system=='Darwin' else '--onefile']
+    args=['--clean','--noconfirm','--name','SnapshotExplorer',
+          '--hidden-import','PIL._tkinter_finder',
+          '--onedir' if system=='Darwin' else '--onefile']
     if system in ('Windows','Darwin'):args+=['--windowed']
     if system=='Darwin':args+=['--target-architecture',arch,'--osx-bundle-identifier','io.github.lycyeye.snapshotexplorer']
     for source,target in [('catalog.json','.'),('USAGE_AND_DATA.md','.'),('QUICK_START.md','.'),
