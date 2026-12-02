@@ -7,6 +7,22 @@ Windows 宇宙学模拟快照查询与绘图工具：IllustrisTNG / Illustris、
 - 读取本地 CSV / HDF5 catalog，绘制散点、Hexbin、直方图，保存 PNG / PDF / SVG。
 - 数据原生单位、样本选择和来源可追溯；不包含原始模拟数据和任何账号。
 
+## 原作者与 AI 协作说明
+
+原始 `snapshot tool_tng_eagle_simba.exe` 由项目作者 **Lyc-yeye** 逐步手工编写完成。原工具的构思、初始功能与手写实现属于作者的原创工作。
+
+本仓库为后续扩展版本，由作者与 **OpenAI Codex** 协作完成。AI 辅助了后续版本的代码实现、公开快照元数据整理、界面与绘图功能扩展、测试和打包、文档编写。原始手写 EXE 不应被描述为 AI 生成；AI 辅助范围限于本次后续扩展工作。功能需求、研究使用和后续维护由作者主导；科学结果仍需使用者独立核验。
+
+## Windows 直接使用
+
+1. 在 [Releases](https://github.com/Lyc-yeye/snapshot-explorer/releases/tag/v0.1.0) 下载 `SnapshotExplorer.exe`，双击运行，无需安装 Python。也可下载 ZIP，解压后运行其中的 EXE。
+2. **查快照**：进入“快照与目录”，选择模拟，输入目标红移 z，点击“寻找最近快照”。目录按钮会打开对应官方页面。
+3. **本地画图**：进入“绘图工作台”→“载入 CSV / HDF5 catalog”，选择 X、Y 字段及图形类型，按需勾选 log X / log Y，再点击“画图”；使用图下方工具栏的保存图标导出图片。
+4. **TNG 在线样本**：在“账号与在线查询”输入自己的 API key → 获取模拟列表 → 选择模拟 → 获取全部快照 → 回到账号页输入 Snapshot 编号 → 读取样本。可先把条数设为 10，便于检查连接。
+5. **EAGLE 在线样本**：输入自己的数据库用户名、密码，选择模拟和 Snapshot，再读取样本。服务不可达时，在官方网页导出 CSV 后载入绘图。
+
+快照浏览、本地绘图和打包后的 EXE 已通过本地与 GitHub 自动检查。在线账号接口目前仍是待真实账号实测的预览功能。请勿将密码/API key 写入 GitHub 的 Issue、截图或提交文件。
+
 ## 运行
 
 安装 Python 3.11 或更高版本（需要 tkinter），然后：
