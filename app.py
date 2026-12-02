@@ -212,9 +212,9 @@ class App(tk.Tk):
                 def value(pattern):
                     match=re.search(pattern,raw,re.M|re.I)
                     return match[1].strip() if match else ''
-                key=value(r'^API key:\s*(.*)$');user=value(r'^用户名:\s*(.*)$');password=value(r'^密码:\s*(.*)$')
+                key=value(r'^API key:[ \t]*(.*)$');user=value(r'^用户名:[ \t]*(.*)$');password=value(r'^密码:[ \t]*(.*)$')
             for entry,value in [(self.key,key),(self.eagleuser,user),(self.eaglepass,password)]:
-                if value and not value.startswith('未'):
+                if isinstance(value,str) and value and not value.startswith('未'):
                     entry.delete(0,'end');entry.insert(0,value)
             self.status.set('凭据已载入当前会话；不会写入项目、日志或导出数据。')
         except (OSError,ValueError,TypeError):messagebox.showerror('载入失败','无法解析私密凭据文件；请检查格式。')
@@ -330,6 +330,7 @@ class App(tk.Tk):
     def accept_server_plot(self,result):
         from matplotlib.image import imread
         raw,meta=result
+        self.science_result=None
         self.server_image=imread(io.BytesIO(raw),format='png')
         self.figure.clear();self.ax=self.figure.add_subplot();self.ax.imshow(self.server_image);self.ax.set_axis_off();self.canvas.draw()
         self.plot_info.set(json.dumps(meta,ensure_ascii=False));self.tabs.select(self.plotter)
@@ -562,6 +563,7 @@ class App(tk.Tk):
         except OSError:messagebox.showerror('保存失败','请检查目标路径和权限。')
 
     def export_table(self):
+        if self.server_image is not None:return messagebox.showinfo('官网图片','此模式只返回图片，不能导出原始数值。请改用字段模式。')
         if not self.columns:return messagebox.showinfo('没有数据','请先载入数据。')
         lengths={len(v) for v in self.columns.values()}
         if len(lengths)!=1:return messagebox.showerror('字段长度不同','HDF5 含不同对象类型，请先裁剪成等长 catalog。')

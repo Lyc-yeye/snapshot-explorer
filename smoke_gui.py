@@ -22,6 +22,11 @@ def run(app):
         app.kind.set('Histogram X');app.draw();app.update()
     assert not errors,errors
     with tempfile.TemporaryDirectory() as tmp:
+        credentials=Path(tmp)/'fake-local.txt'
+        credentials.write_text('API key: \n\n[EAGLE]\n用户名: fake-user\n密码: fake-test-password\n',encoding='utf8')
+        with patch('app.filedialog.askopenfilename',return_value=str(credentials)):app.load_credentials()
+        assert app.key.get()=='' and app.eagleuser.get()=='fake-user'
+        app.clear_credentials()
         path=Path(tmp)/'plot.png';app.figure.savefig(path);assert path.stat().st_size>1000
         import h5py
         from core import load_table
